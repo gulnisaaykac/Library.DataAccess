@@ -1,4 +1,5 @@
 ﻿using Library.DataAccess.Models;
+using Microsoft.Data.SqlClient;
 
 namespace Library.DataAccess;
 
@@ -44,4 +45,34 @@ public class CityRepository
         _cities = list;
         return _cities;
     }
+
+    public City EnsureCity(string name)
+    {
+        name = (name ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(name))
+            return new City { Id = 0, Name = "" };
+
+        // Cache / DB listesinde var mi? (buyuk/kucuk harf farketmesin)
+        var cities = GetCities();
+        var existing = cities.FirstOrDefault(c =>
+            string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+
+        if (existing != null)
+            return existing;
+
+        // Yoksa ekle
+        var newId = Convert.ToInt32(_db.ExecuteScalar(
+            "sp_InsertCity",
+            new SqlParameter("@Name", name)
+        ));
+
+        var city = new City { Id = newId, Name = name };
+
+        // Cache'i guncelle (sonraki GetCities DB'ye gitmeden yeni sehri gorsun)
+        _cities ??= new List<City>();
+        _cities.Add(city);
+
+        return city;
+    }/*InsertCity------------Hep ekle (çift riski)
+        EnsureCity-----------Varsa getir, yoksa ekle (garanti)*/
 }
