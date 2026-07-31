@@ -31,10 +31,44 @@ public class BookRepository
                 City = reader.IsDBNull(cityOrdinal)
                     ? ""
                     : reader.GetString(cityOrdinal),
+                Summary= reader.IsDBNull(reader.GetOrdinal("Summary"))
+                    ? ""
+                    : reader.GetString(reader.GetOrdinal("Summary")),
+                CoverUrl = reader.IsDBNull(reader.GetOrdinal("CoverUrl"))
+                    ? ""
+                    : reader.GetString(reader.GetOrdinal("CoverUrl")),
+
             });
         }
 
         return books;
+    }
+    public Book? GetBookById(int id)
+    {
+        using var reader = _db.ExecuteReader(
+            "sp_GetBookById",
+            new SqlParameter("@Id", id)
+        );
+
+        if (!reader.Read())
+            return null;
+
+        return new Book
+        {
+            Id = reader.GetInt32(reader.GetOrdinal("Id")),
+            Title = reader.GetString(reader.GetOrdinal("Title")),
+            Author = reader.GetString(reader.GetOrdinal("Author")),
+            Category = reader.GetString(reader.GetOrdinal("Category")),
+            City = reader.IsDBNull(reader.GetOrdinal("City"))
+                ? ""
+                : reader.GetString(reader.GetOrdinal("City")),
+            Summary = reader.IsDBNull(reader.GetOrdinal("Summary"))
+                ? ""
+                : reader.GetString(reader.GetOrdinal("Summary")),
+            CoverUrl = reader.IsDBNull(reader.GetOrdinal("CoverUrl"))
+                ? ""
+                : reader.GetString(reader.GetOrdinal("CoverUrl")),
+        };
     }
 
     public int InsertBook(Book book)
@@ -44,7 +78,9 @@ public class BookRepository
             new SqlParameter("@Title", book.Title),
             new SqlParameter("@Author", book.Author),
             new SqlParameter("@Category", book.Category),
-            new SqlParameter("@City", book.City)
+            new SqlParameter("@City", book.City),
+            new SqlParameter("@Summary", (object?)book.Summary ?? DBNull.Value),
+            new SqlParameter("@CoverUrl", (object?)book.CoverUrl ?? DBNull.Value)
         );
 
         return Convert.ToInt32(newId);

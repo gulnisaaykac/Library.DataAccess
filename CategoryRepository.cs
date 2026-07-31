@@ -58,4 +58,26 @@ public class CategoryRepository
             new SqlParameter("@Description", category.Description)
         );
     }
+
+    public Category EnsureCategory(string name)
+    {
+        name = (name ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(name))
+            return new Category { Id = 0, Name = "", Description = "" };
+
+        var categories = GetCategories();
+        var existing = categories.FirstOrDefault(c =>
+            string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+
+        if (existing != null)
+            return existing;
+
+        var newId = InsertCategory(new Category
+        {
+            Name = name,
+            Description = name
+        });
+
+        return new Category { Id = newId, Name = name, Description = name };
+    }
 }
